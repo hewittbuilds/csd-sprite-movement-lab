@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does this tool work?</title>
+<link rel="stylesheet" href="style.css">
+<script src="help.js" defer></script>
+</head>
+<body>
+<main class="help">
+<header><h1 id="title">How does this tool work?</h1><nav><a id="back" href="index.html">Back to the lab</a><button id="language" lang="es">Español</button></nav></header>
+<section class="panel">
+<h2 id="width-title">When you move the Width slider</h2>
+<p id="width-body">The browser fires an input event. The lab reads the full width from the slider, divides it by two, and uses that value to redraw the path and airplane, regenerate the Game Lab code, and update the equation. The next animation frame uses the same setting.</p>
+<pre><code>width.addEventListener("input", refresh);
+x = 200 + halfWidth * Math.sin(angle);</code></pre>
+</section>
+<section class="panel">
+<h2 id="heading-title">When you turn on flight direction</h2>
+<p id="heading-body">The same refresh reads the checkbox. The canvas rotates the airplane to point along the path. The code generator adds the lines for sprite rotation, and the equations and glossary show the matching direction terms.</p>
+<pre><code>heading.addEventListener("change", refresh);
+plane.rotation = Math.atan2(dy, dx) * 180 / Math.PI;</code></pre>
+</section>
+<section class="panel">
+<h2 id="loop-title">While the plane is flying</h2>
+<p id="loop-body">The browser schedules a new canvas frame with requestAnimationFrame. The frame advances the flight angle and draws the plane. The code, equations, and glossary update when you change a relevant control or the language.</p>
+</section>
+</main>
+</body>
+</html>

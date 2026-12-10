@@ -1,220 +1,48 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CSD Sprite Movement Lab</title>
-<style>
-:root{color-scheme:dark;font:16px system-ui,sans-serif;background:#101b18;color:#eef6ee;--mint:#b5ecad;--line:#3b5147;--muted:#bbcfc3}
-*{box-sizing:border-box}body{margin:0}main{max-width:1100px;margin:auto;padding:clamp(16px,4vw,48px)}header{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:24px}h1{font-size:clamp(1.65rem,4.2vw,3rem);line-height:1.05;margin:0 0 10px;letter-spacing:-.045em}h2{font-size:1.12rem;margin:0}p{line-height:1.5;color:var(--muted);margin:8px 0 0}button{font:inherit;border:1px solid var(--line);background:#263b32;color:inherit;padding:8px 13px;border-radius:8px;cursor:pointer;min-height:42px}button:hover{background:#395347}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--mint);outline-offset:3px}.layout{display:grid;grid-template-columns:1.05fr 1fr;gap:16px;align-items:start}.panel{background:#192923;border:1px solid var(--line);border-radius:16px;overflow:hidden}.bar,.actions,.label{display:flex;justify-content:space-between;align-items:center;gap:10px}.bar{min-height:66px;padding:12px 16px}.scene{display:block;width:100%;height:auto;background:#b3dba9}.controls{padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}.label{font-size:.9rem}.label output{color:var(--mint);font-variant-numeric:tabular-nums}input[type=range]{width:100%;margin:8px 0 0;accent-color:var(--mint)}.actions{grid-column:1/-1;flex-wrap:wrap}.actions label{display:flex;align-items:center;gap:8px;min-height:42px}input[type=checkbox]{width:18px;height:18px;accent-color:var(--mint)}.copy{background:var(--mint);color:#122519;font-weight:700}.copy:hover{background:#d1f7c7}.code-help{padding:0 16px 12px;margin:0;font-size:.9rem}textarea{display:block;width:100%;min-height:29rem;resize:vertical;border:0;border-block:1px solid var(--line);background:#0d1814;color:#def5d9;padding:14px 16px;font: .85rem/1.5 ui-monospace,Consolas,monospace;white-space:pre;overflow:auto}.foot{padding:8px 16px;min-height:42px;font-size:.85rem;color:var(--mint)}@media(max-width:740px){.layout{grid-template-columns:1fr}textarea{min-height:24rem}}
-</style>
+<link rel="stylesheet" href="style.css">
+<script src="lab.js" defer></script>
+</head>
+<body>
 <main>
-<header><div><h1 data-key="title">CSD Sprite Movement Lab</h1><p data-key="intro">Make the fly buzz in a figure eight. Change one setting at a time and watch what happens.</p></div><button id="language" lang="es">Español</button></header>
-<div class="layout">
-<section class="panel" aria-labelledby="preview">
-<div class="bar"><h2 id="preview" data-key="preview">Flight preview</h2><button id="pause" data-key="pause">Pause</button></div>
-<canvas class="scene" id="scene" width="400" height="400" role="img" aria-label="A fly traces a figure eight above a cow and elephant, beside a pond."></canvas>
-<div class="controls">
-<label><span class="label"><span data-key="speed">Speed</span><output id="speedValue" for="speed"></output></span><input id="speed" type="range" min="0.01" max="0.20" step="0.01" value="0.08"></label>
-<label><span class="label"><span data-key="width">Path width</span><output id="widthValue" for="width"></output></span><input id="width" type="range" min="10" max="150" value="125"></label>
-<label><span class="label"><span data-key="height">Path height</span><output id="heightValue" for="height"></output></span><input id="height" type="range" min="0" max="90" value="50"></label>
-<label><span class="label"><span data-key="center">Vertical position</span><output id="centerValue" for="center"></output></span><input id="center" type="range" min="105" max="260" value="180"></label>
-<div class="actions"><label><input type="checkbox" id="path" checked><span data-key="path">Show path</span></label><button id="reset" data-key="reset">Reset</button></div>
-</div></section>
-<section class="panel" aria-labelledby="codeHeading"><div class="bar"><h2 id="codeHeading">Game Lab JavaScript</h2><button class="copy" id="copy" data-key="copy">Copy code</button></div>
-<p class="code-help" data-key="install">Add animations named fly, fish, cow, and elephant in Game Lab, then paste this code into your project.</p>
-<textarea id="code" aria-labelledby="codeHeading" readonly spellcheck="false" wrap="off"></textarea>
-<div id="status" class="foot" role="status"></div></section>
-</div></main>
-<script>
-const byId = id => document.getElementById(id);
-const scene = byId("scene");
-const ctx = scene.getContext("2d");
-const controls = ["speed", "width", "height", "center"].map(byId);
-const code = byId("code");
-const status = byId("status");
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-let running = !reducedMotion.matches;
-let phase = 0;
-let lastFrame = null;
-let language = "en";
-const tau = 2 * Math.PI;
-const english = {
-  title:"CSD Sprite Movement Lab", intro:"Make the fly buzz in a figure eight. Change one setting at a time and watch what happens.",
-  preview:"Flight preview", pause:"Pause", play:"Play", speed:"Speed", width:"Path width", height:"Path height", center:"Vertical position",
-  path:"Show path", reset:"Reset", copy:"Copy code", copied:"Code copied.", manual:"Code selected. Press Ctrl+C or Command+C to copy.",
-  install:"Add animations named fly, fish, cow, and elephant in Game Lab, then paste this code into your project.",
-  scene:"A fly traces a figure eight above a cow and elephant, beside a pond.",
-  setupComment:"Create the sprites once, outside the draw loop.",
-  counterComment:"Counter pattern: advance the flight angle each frame.",
-  sineComment:"The y motion cycles twice for every x cycle."
-};
-const spanish = {
-  title:"Laboratorio CSD de movimiento de sprites", intro:"Haz que la mosca vuele en forma de ocho. Cambia un ajuste a la vez y observa qué pasa.",
-  preview:"Vista previa del vuelo", pause:"Pausar", play:"Reproducir", speed:"Velocidad", width:"Ancho de la trayectoria", height:"Alto de la trayectoria", center:"Posición vertical",
-  path:"Mostrar trayectoria", reset:"Restablecer", copy:"Copiar código", copied:"Código copiado.", manual:"Código seleccionado. Pulsa Ctrl+C o Command+C para copiar.",
-  install:"Agrega animaciones llamadas fly, fish, cow y elephant en Game Lab y luego pega este código en tu proyecto.",
-  scene:"Una mosca vuela en forma de ocho sobre una vaca y un elefante, junto a un estanque.",
-  setupComment:"Crea los sprites una vez, fuera del ciclo de dibujo.",
-  counterComment:"Patrón de contador: aumenta el ángulo de vuelo en cada fotograma.",
-  sineComment:"El movimiento en y repite dos ciclos por cada ciclo en x."
-};
-const words = () => language === "en" ? english : spanish;
-const values = () => controls.map(input => Number(input.value));
-function updateCode() {
-  const [speed, width, height, center] = values();
-  const t = words();
-  controls.forEach(input => {
-    byId(input.id + "Value").value = input.id === "speed"
-      ? Number(input.value).toLocaleString(language, {minimumFractionDigits:2}) : input.value + " px";
-  });
-  code.value = [
-    "// " + t.setupComment,
-    'var fly = createSprite(225, ' + center + ');',
-    'fly.setAnimation("fly");',
-    'fly.scale = 0.25;',
-    'var fish = createSprite(75, 75);',
-    'fish.setAnimation("fish");',
-    'fish.scale = 0.25;',
-    'var cow = createSprite(150, 300);',
-    'cow.setAnimation("cow");',
-    'cow.scale = 0.5;',
-    'var elephant = createSprite(300, 300);',
-    'elephant.setAnimation("elephant");',
-    'elephant.scale = 0.5;',
-    '',
-    'var angle = 0;',
-    'var speed = ' + speed + ';',
-    'var pathWidth = ' + width + ';',
-    'var pathHeight = ' + height + ';',
-    'var centerY = ' + center + ';',
-    '',
-    'function draw() {',
-    '  background("darkseagreen");',
-    '  noStroke();',
-    '  fill("deepskyblue");',
-    '  ellipse(75, 75, 75, 75);',
-    '',
-    '  // ' + t.counterComment,
-    '  angle = angle + speed;',
-    '  // ' + t.sineComment,
-    '  fly.x = 225 + pathWidth * Math.sin(angle);',
-    '  fly.y = centerY + pathHeight * Math.sin(2 * angle);',
-    '  drawSprites();',
-    '}'
-  ].join("\n");
-  status.textContent = "";
-}
-function ellipse(x,y,rx,ry,color) {
-  ctx.beginPath();
-  ctx.ellipse(x,y,rx,ry,0,0,tau);
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-function animal(symbol,x,y,size) {
-  ctx.font = size + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#18271c";
-  ctx.fillText(symbol,x,y);
-}
-function drawScene() {
-  const [,width,height,center] = values();
-  const grass = ctx.createLinearGradient(0,0,0,400);
-  grass.addColorStop(0,"#c8e4b4");
-  grass.addColorStop(1,"#8bbe8c");
-  ctx.fillStyle = grass;
-  ctx.fillRect(0,0,400,400);
-  ellipse(75,76,48,43,"#a0c98b");
-  ellipse(75,75,39,37,"#4dacae");
-  ellipse(75,72,34,32,"#72c9cc");
-  animal("🐟",76,75,26);
-  for (let i=0;i<20;i++) {
-    const x = (i * 127 + 24) % 400;
-    const y = 110 + (i * 97) % 290;
-    ellipse(x,y,2,1,"#6a9a72");
-  }
-  ellipse(150,325,38,9,"#78a982");
-  ellipse(300,329,45,11,"#78a982");
-  animal("🐄",150,300,60);
-  animal("🐘",300,300,68);
-  if (byId("path").checked) {
-    ctx.beginPath();
-    for (let i=0;i<=180;i++) {
-      const t = i * tau / 180;
-      const x = 225 + width * Math.sin(t);
-      const y = center + height * Math.sin(2 * t);
-      if (i === 0) ctx.moveTo(x,y);
-      else ctx.lineTo(x,y);
-    }
-    ctx.strokeStyle = "#294e45";
-    ctx.lineWidth = 2;
-    ctx.setLineDash([4,5]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  const x = 225 + width * Math.sin(phase);
-  const y = center + height * Math.sin(2 * phase);
-  ellipse(x,y,16,16,"#eaf3d3");
-  animal("🪰",x,y,23);
-}
-function frame(now) {
-  if (!running) return;
-  if (lastFrame !== null) {
-    const elapsed = Math.min(now - lastFrame, 100);
-    phase = (phase + values()[0] * elapsed * 0.03) % tau;
-  }
-  lastFrame = now;
-  drawScene();
-  animationFrame = requestAnimationFrame(frame);
-}
-let animationFrame;
-function setRunning(next) {
-  running = next;
-  cancelAnimationFrame(animationFrame);
-  lastFrame = null;
-  byId("pause").textContent = words()[running ? "pause" : "play"];
-  if (running) animationFrame = requestAnimationFrame(frame);
-}
-controls.forEach(input => input.addEventListener("input", () => {
-  updateCode();
-  drawScene();
-}));
-byId("path").addEventListener("change",drawScene);
-byId("pause").addEventListener("click",() => setRunning(!running));
-reducedMotion.addEventListener("change",event => setRunning(!event.matches));
-byId("reset").addEventListener("click",() => {
-  controls.forEach(input => input.value = input.defaultValue);
-  byId("path").checked = true;
-  phase = 0;
-  lastFrame = null;
-  updateCode();
-  drawScene();
-});
-byId("copy").addEventListener("click",async () => {
-  try {
-    await navigator.clipboard.writeText(code.value);
-    status.textContent = words().copied;
-  } catch {
-    code.focus();
-    code.select();
-    status.textContent = words().manual;
-  }
-});
-byId("language").addEventListener("click",() => {
-  language = language === "en" ? "es" : "en";
-  document.documentElement.lang = language;
-  document.title = words().title;
-  document.querySelectorAll("[data-key]").forEach(element => {
-    element.textContent = words()[element.dataset.key];
-  });
-  byId("language").textContent = language === "en" ? "Español" : "English";
-  byId("language").lang = language === "en" ? "es" : "en";
-  byId("pause").textContent = words()[running ? "pause" : "play"];
-  scene.setAttribute("aria-label",words().scene);
-  updateCode();
-});
-updateCode();
-drawScene();
-setRunning(running);
-</script>
+<header>
+  <div><h1 data-key="title">CSD Sprite Movement Lab</h1><p data-key="intro">Change the flight path and watch the JavaScript and equations update.</p></div>
+  <nav><a id="help" href="how-it-works.html" data-key="help">How does this tool work?</a><button id="language" lang="es">Español</button></nav>
+</header>
+<div class="lab">
+  <section class="panel flight" aria-labelledby="preview">
+    <div class="bar"><h2 id="preview" data-key="preview">Flight preview</h2><button id="play" data-key="pause">Pause</button></div>
+    <canvas id="scene" width="400" height="400" role="img" aria-label="Paper airplane flight preview"></canvas>
+  </section>
+  <section class="panel settings" aria-labelledby="controls">
+    <div class="bar"><h2 id="controls" data-key="controls">Flight controls</h2><button id="reset" data-key="reset">Reset</button></div>
+    <div class="fields">
+      <div><div class="label"><label for="speed" data-key="speed">Speed</label><output id="speedValue" for="speed"></output></div><input id="speed" type="range" min="0.01" max="0.20" step="0.01" value="0.08"></div>
+      <div><div class="label"><label for="width" data-key="width">Path width</label><output id="widthValue" for="width"></output></div><input id="width" type="range" min="20" max="356" step="2" value="250"></div>
+      <div><div class="label"><label for="height" data-key="height">Path height</label><output id="heightValue" for="height"></output></div><input id="height" type="range" min="0" max="356" step="2" value="100"></div>
+      <div><div class="label"><label for="center" data-key="center">Vertical position</label><output id="centerValue" for="center"></output></div><input id="center" type="range" min="40" max="360" value="180"></div>
+      <label class="check"><input id="path" type="checkbox" checked><span data-key="path">Show path</span></label>
+      <label class="check"><input id="heading" type="checkbox"><span data-key="heading">Point in flight direction</span></label>
+    </div>
+  </section>
+  <section class="panel code-panel" aria-labelledby="code-title">
+    <div class="bar"><h2 id="code-title">Game Lab JavaScript</h2><button id="copy" class="primary" data-key="copy">Copy code</button></div>
+    <p class="note" data-key="install">Add a right-facing animation named paper_airplane in Game Lab, then paste this code into your project.</p>
+    <textarea id="code" aria-labelledby="code-title" readonly spellcheck="false" wrap="off"></textarea>
+    <div id="status" class="status" role="status"></div>
+  </section>
+</div>
+<section class="panel reading" aria-labelledby="reading-title">
+  <div class="bar"><h2 id="reading-title" data-key="reading">Read the code</h2></div>
+  <div class="reading-grid">
+    <div><h3 data-key="equations">Flight equations</h3><pre id="equations"></pre><p data-key="mathNote">The sliders show the full dimensions. Sine moves the plane half that distance on either side of center. The 2t makes y cycle twice for each cycle of x.</p><p id="heading-note" data-key="headingNote" hidden>Cosine gives the horizontal and vertical direction components. The angle between them determines where the plane points.</p></div>
+    <div><h3 data-key="glossary">JavaScript glossary</h3><dl id="glossary"></dl></div>
+  </div>
+</section>
+</main>
+</body>
 </html>
